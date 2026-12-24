@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "title": "[JUDUL DASHBOARD ANDA]",
+    "subtitle": "[SUBJUDUL SINGKAT TOPIK DATASET]",
+    "sourceName": "[NAMA SUMBER DATASET RESMI]",
+    "sourceUrl": "https://example.org/dataset-source",
+    "extractedDate": "2026-01-01",
+    "unit": "[SATUAN]",
+    "unitNote": "[PENJELASAN SATUAN]",
+    "entityLabel": "Kategori",
+    "periodLabel": "Tahun",
+    "defaultEntity": "Kategori A",
+    "defaultPeriod": 2024,
+    "totalKey": "total",
+    "primaryShareKey": "seri_utama",
+    "primaryShareLabel": "Pangsa Seri Utama",
+    "dominantLabel": "Komponen Terbesar"
+  },
+  "charts": {
+    "line": {
+      "titleTemplate": "Bagaimana tren {entity} dari {startPeriod} sampai {endPeriod}?",
+      "description": "Deskripsi singkat untuk Line Chart.",
+      "xAxisLabel": "Tahun",
+      "yAxisLabel": "Nilai ([SATUAN])",
+      "series": [
+        { "key": "seri_utama", "label": "Seri Utama", "colorToken": "core-1" },
+        { "key": "seri_pembanding", "label": "Seri Pembanding", "colorToken": "core-2" }
+      ]
+    },
+    "bar": {
+      "titleTemplate": "Perbandingan antar kategori pada {period}",
+      "description": "Deskripsi singkat untuk Bar Chart.",
+      "xAxisLabel": "Nilai ([SATUAN])",
+      "yAxisLabel": "Kategori",
+      "compareEntities": ["Kategori A", "Kategori B"],
+      "series": [
+        { "key": "seri_utama", "label": "Seri Utama", "colorToken": "core-1" },
+        { "key": "seri_pembanding", "label": "Seri Pembanding", "colorToken": "core-2" }
+      ]
+    },
+    "pie": {
+      "titleTemplate": "Komposisi {entity} pada {period}",
+      "description": "Deskripsi singkat untuk Pie Chart.",
+      "slices": [
+        { "key": "bagian_1", "label": "Bagian 1", "colorToken": "cat-1" },
+        { "key": "bagian_2", "label": "Bagian 2", "colorToken": "cat-2" },
+        { "key": "bagian_3", "label": "Bagian 3", "colorToken": "cat-3" }
+      ]
+    }
+  },
+  "entities": [
+    { "id": "Kategori A", "label": "Kategori A", "isAggregate": false },
+    { "id": "Kategori B", "label": "Kategori B", "isAggregate": false }
+  ],
+  "periods": [2023, 2024],
+  "records": [
+    {
+      "entity": "Kategori A",
+      "period": 2023,
+      "total": 100,
+      "seri_utama": 40,
+      "seri_pembanding": 60,
+      "bagian_1": 40,
+      "bagian_2": 35,
+      "bagian_3": 25
+    },
+    {
+      "entity": "Kategori A",
+      "period": 2024,
+      "total": 120,
+      "seri_utama": 55,
+      "seri_pembanding": 65,
+      "bagian_1": 55,
+      "bagian_2": 40,
+      "bagian_3": 25
+    },
+    {
+      "entity": "Kategori B",
+      "period": 2023,
+      "total": 80,
+      "seri_utama": 30,
+      "seri_pembanding": 50,
+      "bagian_1": 30,
+      "bagian_2": 30,
+      "bagian_3": 20
+    },
+    {
+      "entity": "Kategori B",
+      "period": 2024,
+      "total": 90,
+      "seri_utama": 38,
+      "seri_pembanding": 52,
+      "bagian_1": 38,
+      "bagian_2": 32,
+      "bagian_3": 20
+    }
+  ]
+}
