@@ -53,34 +53,22 @@ cd visdat
 cp .env.example .env
 ```
 
-### 2. Pilih salah satu mode Cloudflare Tunnel
+### 2. Konfigurasi Cloudflare Tunnel & Jalankan Container
 
-#### Opsi A: VPS sudah menjalankan `cloudflared` (tunnel yang sudah ada)
-Jalankan container dashboard saja (hanya bind ke `127.0.0.1:8085`):
-```bash
-docker compose up -d --build
-```
-Lalu tambahkan rute **Public Hostname** di Cloudflare Zero Trust (Networks > Tunnels > pilih tunnel aktif > Public Hostname) atau pada berkas `config.yml` `cloudflared` Anda:
-- **Hostname:** `visdat.adithana.dev`
-- **Service:** `http://127.0.0.1:8085` (atau `http://visdat:80` jika tunnel berada dalam Docker network yang sama)
-
-Contoh potongan `ingress` jika memakai `cloudflared` lokal berbasis `config.yml`:
-```yaml
-ingress:
-  - hostname: visdat.adithana.dev
-    service: http://127.0.0.1:8085
-  - service: http_status:404
-```
-
-#### Opsi B: Menjalankan `cloudflared` khusus proyek ini via Docker Compose
 1. Buat tunnel di Cloudflare Zero Trust, salin token tunnel, lalu isi `CLOUDFLARE_TUNNEL_TOKEN` di berkas `.env`.
-2. Tambahkan **Public Hostname** di Cloudflare Zero Trust:
+2. Di Cloudflare Zero Trust (Networks > Tunnels > Public Hostname), arahkan:
    - **Hostname:** `visdat.adithana.dev`
    - **Service:** `http://visdat:80`
-3. Jalankan container dashboard bersama `cloudflared`:
+3. Jalankan kedua container (`visdat` dan `cloudflared`) sekaligus:
    ```bash
-   docker compose --profile tunnel up -d --build
+   docker compose up -d --build
    ```
+
+Jika VPS sudah menjalankan `cloudflared` global dan hanya ingin menjalankan container dashboard saja:
+```bash
+docker compose up -d --build visdat
+```
+Lalu arahkan Public Hostname `visdat.adithana.dev` pada tunnel global ke `http://127.0.0.1:8085`.
 
 ### 3. Verifikasi Container
 ```bash
