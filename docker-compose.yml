@@ -1,0 +1,29 @@
+services:
+  visdat:
+    build: .
+    container_name: visdat-dashboard
+    restart: unless-stopped
+    ports:
+      # Bind localhost only; expose publicly through Cloudflare Tunnel.
+      - "127.0.0.1:${APP_PORT:-8085}:80"
+    volumes:
+      # Mount data read-only so dataset.json can be swapped on the VPS without rebuilding.
+      - ./data:/usr/share/nginx/html/data:ro
+    networks:
+      - visdat-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: visdat-cloudflared
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      visdat:
+        condition: service_healthy
+    networks:
+      - visdat-net
+
+networks:
+  visdat-net:
+    driver: bridge
