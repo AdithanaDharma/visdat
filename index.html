@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Dashboard visualisasi data interaktif berbasis Chart.js dengan dukungan penggantian dataset JSON dan CSV.">
+  <meta name="description" content="Dashboard visualisasi data interaktif berbasis Chart.js untuk produksi dan bauran pembangkitan listrik global.">
   <title>Transisi Listrik Global: Produksi dan Bauran Energi</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141412'/%3E%3Crect x='6' y='17' width='5' height='9' rx='1' fill='%239CA8B8'/%3E%3Crect x='13.5' y='11' width='5' height='15' rx='1' fill='%233CC5AA'/%3E%3Crect x='21' y='6' width='5' height='20' rx='1' fill='%23F08A4B'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -18,11 +19,6 @@
   <div class="page-shell">
     <header class="site-header">
       <div class="header-topbar">
-        <div class="brand-meta">
-          <span class="edition-label" id="header-source-short">Data Terbuka</span>
-          <span class="custom-state-tag" id="custom-dataset-badge" hidden>Dataset Kustom Aktif</span>
-        </div>
-
         <button
           type="button"
           id="nav-toggle-btn"
@@ -39,6 +35,38 @@
           <a href="#komposisi">Komposisi</a>
           <a href="#tabel-data">Tabel Data</a>
         </nav>
+
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          class="theme-switch"
+          role="switch"
+          aria-checked="true"
+          aria-label="Mode gelap aktif, klik untuk beralih ke mode terang"
+          title="Ganti tema terang atau gelap"
+        >
+          <span class="theme-switch-track" aria-hidden="true">
+            <span class="theme-switch-thumb"></span>
+            <span class="theme-switch-icon theme-switch-icon-sun">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2"></path>
+                <path d="M12 20v2"></path>
+                <path d="m4.93 4.93 1.41 1.41"></path>
+                <path d="m17.66 17.66 1.41 1.41"></path>
+                <path d="M2 12h2"></path>
+                <path d="M20 12h2"></path>
+                <path d="m6.34 17.66-1.41 1.41"></path>
+                <path d="m19.07 4.93-1.41 1.41"></path>
+              </svg>
+            </span>
+            <span class="theme-switch-icon theme-switch-icon-moon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </span>
+          </span>
+        </button>
       </div>
 
       <div class="masthead">
@@ -48,7 +76,7 @@
         </p>
       </div>
 
-      <section class="control-bar" aria-label="Filter dan pengaturan dataset">
+      <section class="control-bar" aria-label="Filter wilayah dan tahun">
         <div class="control-group control-group-filters">
           <div class="field">
             <label for="entity-select" id="entity-select-label">Wilayah / Negara</label>
@@ -64,12 +92,6 @@
             </select>
           </div>
         </div>
-
-        <div class="control-group control-group-actions">
-          <button type="button" id="open-swap-btn" class="btn btn-primary">Ganti Dataset</button>
-          <button type="button" id="export-csv-btn" class="btn btn-secondary" disabled>Unduh CSV</button>
-          <button type="button" id="theme-toggle-btn" class="btn btn-secondary" aria-pressed="false">Mode Gelap</button>
-        </div>
       </section>
     </header>
 
@@ -84,10 +106,9 @@
 
       <section id="state-error" class="state-panel state-panel-error" role="alert" hidden>
         <h2>Dataset gagal dimuat</h2>
-        <p id="error-message">Berkas data tidak dapat dibaca. Periksa lokasi berkas JSON atau unggah dataset lokal.</p>
+        <p id="error-message">Berkas data tidak dapat dibaca. Periksa lokasi berkas JSON atau muat ulang halaman.</p>
         <div class="state-actions">
           <button type="button" id="retry-load-btn" class="btn btn-primary">Muat ulang data</button>
-          <button type="button" id="error-open-swap-btn" class="btn btn-secondary">Unggah dataset lokal</button>
         </div>
       </section>
 
@@ -133,11 +154,6 @@
                 <dd class="metric-note" id="metric-dominant-note"></dd>
               </div>
             </dl>
-
-            <div class="rail-custom-actions" id="rail-custom-actions" hidden>
-              <button type="button" id="rail-download-json-btn" class="btn btn-secondary btn-full">Simpan dataset.json</button>
-              <button type="button" id="rail-reset-btn" class="btn btn-quiet btn-full">Kembalikan Bawaan</button>
-            </div>
           </aside>
         </section>
 
@@ -204,124 +220,7 @@
         </p>
         <p class="footer-note" id="footer-unit-note"></p>
       </div>
-
-      <div class="footer-col">
-        <p class="footer-label">Penggantian Dataset</p>
-        <p class="footer-note">
-          Untuk mengganti data permanen, timpa berkas <code>data/dataset.json</code> atau ubah jalur berkas di <code>data/config.json</code>. Gunakan tombol <strong>Ganti Dataset</strong> di atas untuk pratinjau langsung berkas JSON atau CSV.
-        </p>
-      </div>
     </footer>
   </div>
-
-  <dialog id="swap-dialog" class="swap-dialog" aria-labelledby="swap-dialog-title">
-    <div class="dialog-inner">
-      <header class="dialog-header">
-        <div>
-          <h2 id="swap-dialog-title">Ganti Dataset Dashboard</h2>
-          <p class="dialog-subtitle">Muat berkas JSON berformat skema atau petakan berkas CSV secara lokal di browser.</p>
-        </div>
-        <button type="button" id="close-swap-btn" class="btn btn-quiet" aria-label="Tutup dialog ganti dataset">Tutup</button>
-      </header>
-
-      <div class="dialog-tabs" role="tablist" aria-label="Metode ganti dataset">
-        <button
-          type="button"
-          role="tab"
-          id="tab-csv"
-          aria-selected="true"
-          aria-controls="panel-csv"
-          class="tab-btn"
-        >
-          Unggah CSV (Kaggle / Portal Data)
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-json"
-          aria-selected="false"
-          aria-controls="panel-json"
-          tabindex="-1"
-          class="tab-btn"
-        >
-          Unggah JSON Skema
-        </button>
-      </div>
-
-      <div id="swap-error" class="inline-alert" role="alert" hidden></div>
-      <div id="swap-status" class="inline-info" aria-live="polite" hidden></div>
-
-      <div id="panel-csv" role="tabpanel" aria-labelledby="tab-csv" class="dialog-panel">
-        <div class="field">
-          <label for="csv-file-input">Pilih berkas CSV (.csv)</label>
-          <input type="file" id="csv-file-input" accept=".csv,text/csv">
-          <p class="field-hint">Baris pertama harus berisi nama kolom, dengan minimal 1 kolom kategori, 1 kolom waktu, dan 2 kolom angka.</p>
-        </div>
-
-        <form id="csv-mapping-form" class="mapping-form" hidden novalidate>
-          <div class="mapping-grid">
-            <div class="field">
-              <label for="map-title">Judul Dashboard</label>
-              <input type="text" id="map-title" required placeholder="Contoh: Penjualan Ritel per Wilayah">
-            </div>
-
-            <div class="field">
-              <label for="map-unit">Satuan Nilai</label>
-              <input type="text" id="map-unit" required placeholder="Contoh: Juta Rp, Unit, TWh">
-            </div>
-
-            <div class="field">
-              <label for="map-source">Nama Sumber Data</label>
-              <input type="text" id="map-source" placeholder="Contoh: Kaggle / BPS">
-            </div>
-
-            <div class="field">
-              <label for="map-entity-col">Kolom Kategori / Entitas</label>
-              <select id="map-entity-col" required></select>
-            </div>
-
-            <div class="field">
-              <label for="map-period-col">Kolom Periode / Waktu</label>
-              <select id="map-period-col" required></select>
-            </div>
-
-            <div class="field">
-              <label for="map-line-1">Seri Utama (Line &amp; Bar)</label>
-              <select id="map-line-1" required></select>
-            </div>
-
-            <div class="field">
-              <label for="map-line-2">Seri Pembanding (Opsional)</label>
-              <select id="map-line-2"></select>
-            </div>
-          </div>
-
-          <fieldset class="checkbox-fieldset">
-            <legend>Kolom Komposisi untuk Pie Chart (pilih minimal 2 kolom numerik)</legend>
-            <div id="map-pie-columns" class="checkbox-grid"></div>
-          </fieldset>
-
-          <div class="dialog-form-actions">
-            <button type="submit" class="btn btn-primary">Terapkan Dataset CSV</button>
-          </div>
-        </form>
-      </div>
-
-      <div id="panel-json" role="tabpanel" aria-labelledby="tab-json" class="dialog-panel" hidden>
-        <div class="field">
-          <label for="json-file-input">Pilih berkas JSON (.json) sesuai skema dashboard</label>
-          <input type="file" id="json-file-input" accept=".json,application/json">
-          <p class="field-hint">
-            Struktur mengikuti contoh pada berkas <code>data/dataset.template.json</code>. File divalidasi sebelum diterapkan.
-          </p>
-        </div>
-      </div>
-
-      <footer class="dialog-footer">
-        <button type="button" id="download-dataset-json-btn" class="btn btn-secondary">Unduh dataset.json aktif</button>
-        <button type="button" id="reset-dataset-btn" class="btn btn-quiet" hidden>Kembalikan Dataset Bawaan</button>
-      </footer>
-    </div>
-  </dialog>
 </body>
 </html>

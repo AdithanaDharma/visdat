@@ -42,26 +42,20 @@
     },
   };
 
-  const SERIES_TOKENS = ["core-1", "core-2", "accent"];
   const PIE_TOKENS = ["cat-1", "cat-2", "cat-3", "cat-4", "cat-5", "cat-6", "cat-7", "cat-8"];
+  const THEME_STORAGE_KEY = "dashboard-theme-pref";
   const NUM_FMT = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
   const PCT_FMT = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   const state = {
-    theme: "light",
-    defaultDataset: null,
+    theme: "dark",
     dataset: null,
-    isCustomDataset: false,
     selectedEntity: "",
     selectedPeriod: "",
     charts: { line: null, bar: null, pie: null },
-    parsedCsv: null,
-    dialogReturnFocus: null,
   };
 
   const dom = {
-    headerSourceShort: document.getElementById("header-source-short"),
-    customBadge: document.getElementById("custom-dataset-badge"),
     navToggleBtn: document.getElementById("nav-toggle-btn"),
     sectionNav: document.getElementById("section-nav"),
     dashboardTitle: document.getElementById("dashboard-title"),
@@ -70,8 +64,6 @@
     periodLabel: document.getElementById("period-select-label"),
     entitySelect: document.getElementById("entity-select"),
     periodSelect: document.getElementById("period-select"),
-    openSwapBtn: document.getElementById("open-swap-btn"),
-    exportCsvBtn: document.getElementById("export-csv-btn"),
     themeToggleBtn: document.getElementById("theme-toggle-btn"),
     statusAnnouncer: document.getElementById("status-announcer"),
     stateLoading: document.getElementById("state-loading"),
@@ -79,7 +71,6 @@
     stateError: document.getElementById("state-error"),
     errorMessage: document.getElementById("error-message"),
     retryLoadBtn: document.getElementById("retry-load-btn"),
-    errorOpenSwapBtn: document.getElementById("error-open-swap-btn"),
     dashboardContent: document.getElementById("dashboard-content"),
     lineTitle: document.getElementById("line-chart-title"),
     lineDesc: document.getElementById("line-chart-desc"),
@@ -99,9 +90,6 @@
     metricDominantLabel: document.getElementById("metric-dominant-label"),
     metricDominantValue: document.getElementById("metric-dominant-value"),
     metricDominantNote: document.getElementById("metric-dominant-note"),
-    railCustomActions: document.getElementById("rail-custom-actions"),
-    railDownloadJsonBtn: document.getElementById("rail-download-json-btn"),
-    railResetBtn: document.getElementById("rail-reset-btn"),
     barTitle: document.getElementById("bar-chart-title"),
     barDesc: document.getElementById("bar-chart-desc"),
     barEmpty: document.getElementById("bar-empty"),
@@ -126,27 +114,6 @@
     tableBody: document.getElementById("data-table-body"),
     footerSourceLine: document.getElementById("footer-source-line"),
     footerUnitNote: document.getElementById("footer-unit-note"),
-    swapDialog: document.getElementById("swap-dialog"),
-    closeSwapBtn: document.getElementById("close-swap-btn"),
-    tabCsv: document.getElementById("tab-csv"),
-    tabJson: document.getElementById("tab-json"),
-    panelCsv: document.getElementById("panel-csv"),
-    panelJson: document.getElementById("panel-json"),
-    swapError: document.getElementById("swap-error"),
-    swapStatus: document.getElementById("swap-status"),
-    csvFileInput: document.getElementById("csv-file-input"),
-    csvMappingForm: document.getElementById("csv-mapping-form"),
-    mapTitle: document.getElementById("map-title"),
-    mapUnit: document.getElementById("map-unit"),
-    mapSource: document.getElementById("map-source"),
-    mapEntityCol: document.getElementById("map-entity-col"),
-    mapPeriodCol: document.getElementById("map-period-col"),
-    mapLine1: document.getElementById("map-line-1"),
-    mapLine2: document.getElementById("map-line-2"),
-    mapPieColumns: document.getElementById("map-pie-columns"),
-    jsonFileInput: document.getElementById("json-file-input"),
-    downloadDatasetJsonBtn: document.getElementById("download-dataset-json-btn"),
-    resetDatasetBtn: document.getElementById("reset-dataset-btn"),
   };
 
   function announce(message) {
@@ -157,7 +124,7 @@
   }
 
   function getPalette() {
-    return PALETTES[state.theme] || PALETTES.light;
+    return PALETTES[state.theme] || PALETTES.dark;
   }
 
   function resolveTokenColor(token, fallbackIndex = 0) {
@@ -253,21 +220,28 @@
     const controlsDisabled = mode !== "ready";
     dom.entitySelect.disabled = controlsDisabled;
     dom.periodSelect.disabled = controlsDisabled;
-    dom.exportCsvBtn.disabled = controlsDisabled;
     if (mode === "error" && errorText) {
       dom.errorMessage.textContent = errorText;
     }
   }
 
-  function applyTheme(theme, shouldRender = true) {
-    state.theme = theme === "dark" ? "dark" : "light";
+  function applyTheme(theme, shouldRender = true, persist = false) {
+    const isDark = theme !== "light";
+    state.theme = isDark ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", state.theme);
-    dom.themeToggleBtn.setAttribute("aria-pressed", String(state.theme === "dark"));
-    dom.themeToggleBtn.textContent = state.theme === "dark" ? "Mode Terang" : "Mode Gelap";
-    try {
-      localStorage.setItem("dashboard-theme", state.theme);
-    } catch (_) {
-      // Ignore storage failures in restricted browser privacy modes.
+    dom.themeToggleBtn.setAttribute("aria-checked", String(isDark));
+    dom.themeToggleBtn.setAttribute(
+      "aria-label",
+      isDark
+        ? "Mode gelap aktif, klik untuk beralih ke mode terang"
+        : "Mode terang aktif, klik untuk beralih ke mode gelap"
+    );
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, state.theme);
+      } catch (_) {
+        // Ignore storage failures in restricted browser privacy modes.
+      }
     }
     if (shouldRender && state.dataset) {
       renderAllCharts();
@@ -275,16 +249,16 @@
   }
 
   function initTheme() {
-    let saved = "light";
+    let saved = "dark";
     try {
-      const stored = localStorage.getItem("dashboard-theme");
+      const stored = localStorage.getItem(THEME_STORAGE_KEY);
       if (stored === "dark" || stored === "light") {
         saved = stored;
       }
     } catch (_) {
-      saved = "light";
+      saved = "dark";
     }
-    applyTheme(saved, false);
+    applyTheme(saved, false, false);
   }
 
   function populateSelectors() {
@@ -326,11 +300,6 @@
     document.title = meta.title;
     dom.dashboardTitle.textContent = meta.title;
     dom.dashboardSubtitle.textContent = meta.subtitle || "";
-    dom.headerSourceShort.textContent = meta.sourceName || "Dataset Terbuka";
-
-    dom.customBadge.hidden = !state.isCustomDataset;
-    dom.railCustomActions.hidden = !state.isCustomDataset;
-    dom.resetDatasetBtn.hidden = !state.isCustomDataset;
 
     dom.footerSourceLine.innerHTML = "";
     if (meta.sourceUrl && /^https?:\/\//i.test(meta.sourceUrl)) {
@@ -770,7 +739,6 @@
         maintainAspectRatio: false,
         animation: false,
         plugins: {
-          // Use the structured HTML legend below for full readability on narrow viewports.
           legend: { display: false },
           tooltip: {
             backgroundColor: palette.tooltipBg,
@@ -915,9 +883,8 @@
     renderTable();
   }
 
-  function applyDataset(dataset, isCustom) {
+  function applyDataset(dataset) {
     state.dataset = dataset;
-    state.isCustomDataset = isCustom;
     populateSelectors();
     renderMetadataChrome();
     setGlobalView("ready");
@@ -947,472 +914,10 @@
       if (!validation.ok) {
         throw new Error(`Skema dataset tidak valid: ${validation.errors.join(" ")}`);
       }
-      state.defaultDataset = data;
-      applyDataset(data, false);
+      applyDataset(data);
     } catch (err) {
-      setGlobalView("error", `${err.message} Jalankan melalui server lokal atau unggah dataset langsung lewat tombol di bawah.`);
+      setGlobalView("error", `${err.message} Jalankan melalui server lokal atau muat ulang halaman.`);
     }
-  }
-
-  function downloadFile(content, filename, mimeType) {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  function escapeCsvCell(value) {
-    const str = value === null || value === undefined ? "" : String(value);
-    if (/[",\n\r]/.test(str)) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  }
-
-  function exportActiveCsv() {
-    if (!state.dataset) return;
-    const { entities, charts, meta } = state.dataset;
-    const extraKeys = Array.from(
-      new Set([
-        ...charts.line.series.map((s) => s.key),
-        ...charts.bar.series.map((s) => s.key),
-        ...charts.pie.slices.map((s) => s.key),
-      ])
-    );
-    const headers = [meta.entityLabel || "entity", meta.periodLabel || "period", "total", ...extraKeys];
-    const lines = [headers.map(escapeCsvCell).join(",")];
-
-    entities.forEach((entity) => {
-      const rec = findRecord(entity.id, state.selectedPeriod);
-      if (!rec) return;
-      const row = [
-        entity.label,
-        state.selectedPeriod,
-        getTotalValue(rec) ?? "",
-        ...extraKeys.map((k) => (rec[k] !== null && rec[k] !== undefined ? rec[k] : "")),
-      ];
-      lines.push(row.map(escapeCsvCell).join(","));
-    });
-
-    const slug = (meta.title || "dataset").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    // Prefix UTF-8 BOM so Windows Excel opens accented text cleanly.
-    downloadFile(`\uFEFF${lines.join("\r\n")}`, `${slug}-${state.selectedPeriod}.csv`, "text/csv;charset=utf-8;");
-    announce(`Data periode ${state.selectedPeriod} diunduh sebagai CSV.`);
-  }
-
-  function exportActiveSchemaJson() {
-    if (!state.dataset) return;
-    const payload = JSON.stringify(state.dataset, null, 2);
-    downloadFile(payload, "dataset.json", "application/json;charset=utf-8;");
-    announce("Berkas dataset.json siap deploy telah diunduh.");
-  }
-
-  // RFC-4180 CSV parser supporting quoted commas and automatic semicolon detection.
-  function parseCsvText(rawText) {
-    const text = rawText.replace(/^\uFEFF/, "").trim();
-    if (!text) return { headers: [], rows: [] };
-
-    const firstLine = text.split(/\r?\n/)[0] || "";
-    const commaCount = (firstLine.match(/,/g) || []).length;
-    const semiCount = (firstLine.match(/;/g) || []).length;
-    const delimiter = semiCount > commaCount ? ";" : ",";
-
-    const rows = [];
-    let currentRow = [];
-    let currentField = "";
-    let inQuotes = false;
-
-    for (let i = 0; i < text.length; i += 1) {
-      const ch = text[i];
-      const next = text[i + 1];
-
-      if (inQuotes) {
-        if (ch === '"' && next === '"') {
-          currentField += '"';
-          i += 1;
-        } else if (ch === '"') {
-          inQuotes = false;
-        } else {
-          currentField += ch;
-        }
-      } else if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === delimiter) {
-        currentRow.push(currentField.trim());
-        currentField = "";
-      } else if (ch === "\r" && next === "\n") {
-        currentRow.push(currentField.trim());
-        rows.push(currentRow);
-        currentRow = [];
-        currentField = "";
-        i += 1;
-      } else if (ch === "\n" || ch === "\r") {
-        currentRow.push(currentField.trim());
-        rows.push(currentRow);
-        currentRow = [];
-        currentField = "";
-      } else {
-        currentField += ch;
-      }
-    }
-
-    if (currentField.length > 0 || currentRow.length > 0) {
-      currentRow.push(currentField.trim());
-      rows.push(currentRow);
-    }
-
-    const nonEmptyRows = rows.filter((r) => r.some((cell) => cell !== ""));
-    if (nonEmptyRows.length < 2) {
-      return { headers: [], rows: [] };
-    }
-
-    const headers = nonEmptyRows[0].map((h, idx) => h || `kolom_${idx + 1}`);
-    const dataRows = nonEmptyRows.slice(1).map((cells) => {
-      const obj = {};
-      headers.forEach((h, idx) => {
-        obj[h] = cells[idx] !== undefined ? cells[idx] : "";
-      });
-      return obj;
-    });
-
-    return { headers, rows: dataRows };
-  }
-
-  function parseNumericCell(raw) {
-    if (raw === null || raw === undefined) return null;
-    const cleaned = String(raw).trim().replace(/\s+/g, "");
-    if (!cleaned) return null;
-    // Normalize single-comma decimal format (e.g. 12,5) when no dot is present.
-    const normalized = cleaned.includes(",") && !cleaned.includes(".") ? cleaned.replace(",", ".") : cleaned.replace(/,/g, "");
-    const num = Number(normalized);
-    return Number.isFinite(num) ? Math.round(num * 100) / 100 : null;
-  }
-
-  function showSwapAlert(msg) {
-    dom.swapError.textContent = msg;
-    dom.swapError.hidden = !msg;
-  }
-
-  function showSwapStatus(msg) {
-    dom.swapStatus.textContent = msg;
-    dom.swapStatus.hidden = !msg;
-  }
-
-  function populateSelectOptions(selectEl, options, includeNoneLabel = "") {
-    selectEl.innerHTML = "";
-    if (includeNoneLabel) {
-      const noneOpt = document.createElement("option");
-      noneOpt.value = "";
-      noneOpt.textContent = includeNoneLabel;
-      selectEl.appendChild(noneOpt);
-    }
-    options.forEach((col) => {
-      const opt = document.createElement("option");
-      opt.value = col;
-      opt.textContent = col;
-      selectEl.appendChild(opt);
-    });
-  }
-
-  function handleCsvFileSelected(file) {
-    showSwapAlert("");
-    showSwapStatus("");
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const parsed = parseCsvText(String(reader.result || ""));
-      if (parsed.headers.length < 3 || parsed.rows.length < 1) {
-        state.parsedCsv = null;
-        dom.csvMappingForm.hidden = true;
-        showSwapAlert("CSV harus memiliki header dan minimal 3 kolom (kategori, periode, dan nilai angka) serta minimal 1 baris data.");
-        return;
-      }
-
-      const numericCols = parsed.headers.filter((col) => {
-        let validCount = 0;
-        const sample = parsed.rows.slice(0, 30);
-        sample.forEach((r) => {
-          if (parseNumericCell(r[col]) !== null) validCount += 1;
-        });
-        return validCount >= Math.max(1, Math.floor(sample.length * 0.5));
-      });
-
-      if (numericCols.length < 2) {
-        state.parsedCsv = null;
-        dom.csvMappingForm.hidden = true;
-        showSwapAlert("CSV memerlukan minimal 2 kolom numerik agar grafik Line, Bar, dan Pie dapat dibentuk.");
-        return;
-      }
-
-      state.parsedCsv = { filename: file.name, headers: parsed.headers, rows: parsed.rows, numericCols };
-
-      const baseTitle = file.name.replace(/\.csv$/i, "").replace(/[_-]+/g, " ");
-      dom.mapTitle.value = baseTitle.charAt(0).toUpperCase() + baseTitle.slice(1);
-      dom.mapUnit.value = "Unit";
-      dom.mapSource.value = `Unggahan CSV (${file.name})`;
-
-      populateSelectOptions(dom.mapEntityCol, parsed.headers);
-      populateSelectOptions(dom.mapPeriodCol, parsed.headers);
-      populateSelectOptions(dom.mapLine1, numericCols);
-      populateSelectOptions(dom.mapLine2, numericCols, "Tidak ada seri pembanding");
-
-      const textCols = parsed.headers.filter((c) => !numericCols.includes(c));
-      const guessPeriod = parsed.headers.find((c) => /year|tahun|period|bulan|month|date|tanggal/i.test(c)) || parsed.headers[1];
-      const guessEntity = textCols.find((c) => c !== guessPeriod) || parsed.headers[0];
-
-      dom.mapEntityCol.value = guessEntity;
-      dom.mapPeriodCol.value = guessPeriod;
-
-      const metricCandidates = numericCols.filter((c) => c !== guessPeriod);
-      const line1Default = metricCandidates[0] || numericCols[0];
-      const line2Default = metricCandidates[1] || "";
-      dom.mapLine1.value = line1Default;
-      dom.mapLine2.value = line2Default;
-
-      dom.mapPieColumns.innerHTML = "";
-      const pieCandidates = metricCandidates.length >= 2 ? metricCandidates : numericCols;
-      pieCandidates.slice(0, 8).forEach((col, idx) => {
-        const label = document.createElement("label");
-        label.className = "checkbox-item";
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.name = "pieCols";
-        cb.value = col;
-        cb.checked = idx < Math.min(6, pieCandidates.length);
-        const span = document.createElement("span");
-        span.textContent = col;
-        label.append(cb, span);
-        dom.mapPieColumns.appendChild(label);
-      });
-
-      dom.csvMappingForm.hidden = false;
-      showSwapStatus(`CSV terbaca: ${parsed.rows.length} baris dan ${parsed.headers.length} kolom. Periksa pemetaan lalu terapkan.`);
-    };
-    reader.onerror = () => {
-      showSwapAlert("Gagal membaca berkas CSV dari perangkat.");
-    };
-    reader.readAsText(file, "UTF-8");
-  }
-
-  function buildDatasetFromCsvForm(event) {
-    event.preventDefault();
-    showSwapAlert("");
-    if (!state.parsedCsv) {
-      showSwapAlert("Pilih berkas CSV terlebih dahulu.");
-      return;
-    }
-
-    const title = dom.mapTitle.value.trim();
-    const unit = dom.mapUnit.value.trim();
-    const sourceName = dom.mapSource.value.trim() || `CSV (${state.parsedCsv.filename})`;
-    const entityCol = dom.mapEntityCol.value;
-    const periodCol = dom.mapPeriodCol.value;
-    const line1 = dom.mapLine1.value;
-    const line2 = dom.mapLine2.value;
-    const pieCols = [...dom.mapPieColumns.querySelectorAll('input[name="pieCols"]:checked')].map((el) => el.value);
-
-    if (!title || !unit) {
-      showSwapAlert("Judul dashboard dan satuan nilai wajib diisi.");
-      return;
-    }
-    if (entityCol === periodCol) {
-      showSwapAlert("Kolom kategori/entitas dan kolom periode tidak boleh sama.");
-      return;
-    }
-    if (pieCols.length < 2) {
-      showSwapAlert("Pilih minimal 2 kolom komposisi untuk Pie Chart.");
-      return;
-    }
-
-    const lineCols = [line1, ...(line2 && line2 !== line1 ? [line2] : [])];
-    const barCols = lineCols.slice(0, 2);
-    const numCols = Array.from(new Set([...lineCols, ...pieCols]));
-
-    const entityMap = new Map();
-    const periodSet = new Set();
-    const grouped = new Map();
-
-    state.parsedCsv.rows.forEach((row) => {
-      const entityRaw = (row[entityCol] || "").trim();
-      const periodRaw = (row[periodCol] || "").trim();
-      if (!entityRaw || !periodRaw) return;
-      const periodVal = /^\d+$/.test(periodRaw) ? Number(periodRaw) : periodRaw;
-      entityMap.set(entityRaw, entityRaw);
-      periodSet.add(periodVal);
-
-      // Sum duplicate entity+period rows so transactional CSVs aggregate cleanly.
-      const compositeKey = `${entityRaw}|||${periodVal}`;
-      if (!grouped.has(compositeKey)) {
-        const init = { entity: entityRaw, period: periodVal };
-        numCols.forEach((c) => {
-          init[c] = 0;
-        });
-        grouped.set(compositeKey, init);
-      }
-      const target = grouped.get(compositeKey);
-      numCols.forEach((c) => {
-        const num = parseNumericCell(row[c]);
-        if (num !== null) {
-          target[c] = Math.round((target[c] + num) * 100) / 100;
-        }
-      });
-    });
-
-    const records = [...grouped.values()].map((rec) => {
-      const pieTotal = pieCols.reduce((sum, c) => sum + (rec[c] > 0 ? rec[c] : 0), 0);
-      rec.total = Math.round(pieTotal * 100) / 100;
-      return rec;
-    });
-
-    const periods = [...periodSet];
-    if (periods.every((p) => typeof p === "number")) {
-      periods.sort((a, b) => a - b);
-    } else {
-      periods.sort((a, b) => String(a).localeCompare(String(b)));
-    }
-
-    const entities = [...entityMap.keys()].map((id) => ({ id, label: id, isAggregate: false }));
-    const customDataset = {
-      schemaVersion: "1.0",
-      meta: {
-        title,
-        subtitle: `Visualisasi dataset ${title} (${periods[0]}-${periods[periods.length - 1]})`,
-        sourceName,
-        sourceUrl: "",
-        extractedDate: new Date().toISOString().slice(0, 10),
-        unit,
-        unitNote: `Satuan nilai: ${unit}`,
-        entityLabel: entityCol,
-        periodLabel: periodCol,
-        defaultEntity: entities[0].id,
-        defaultPeriod: periods[periods.length - 1],
-        totalKey: "total",
-        primaryShareKey: lineCols[0],
-        primaryShareLabel: `Pangsa ${lineCols[0]}`,
-        dominantLabel: "Komponen Dominan",
-      },
-      charts: {
-        line: {
-          titleTemplate: `Bagaimana tren nilai pada {entity} ({startPeriod}-{endPeriod})?`,
-          description: `Perubahan nilai menurut ${periodCol} dalam satuan ${unit}.`,
-          xAxisLabel: periodCol,
-          yAxisLabel: `Nilai (${unit})`,
-          series: lineCols.map((col, idx) => ({
-            key: col,
-            label: col,
-            colorToken: SERIES_TOKENS[idx % SERIES_TOKENS.length],
-          })),
-        },
-        bar: {
-          titleTemplate: `Bagaimana perbandingan antar ${entityCol} pada {period}?`,
-          description: `Perbandingan kategori teratas pada ${periodCol} terpilih.`,
-          xAxisLabel: `Nilai (${unit})`,
-          yAxisLabel: entityCol,
-          compareEntities: entities.slice(0, 10).map((e) => e.id),
-          series: barCols.map((col, idx) => ({
-            key: col,
-            label: col,
-            colorToken: SERIES_TOKENS[idx % SERIES_TOKENS.length],
-          })),
-        },
-        pie: {
-          titleTemplate: `Bagaimana komposisi komponen di {entity} pada {period}?`,
-          description: "Proporsi masing-masing komponen terhadap total nilai periode terpilih.",
-          slices: pieCols.map((col, idx) => ({
-            key: col,
-            label: col,
-            colorToken: PIE_TOKENS[idx % PIE_TOKENS.length],
-          })),
-        },
-      },
-      entities,
-      periods,
-      records,
-    };
-
-    const validation = validateDataset(customDataset);
-    if (!validation.ok) {
-      showSwapAlert(validation.errors.join(" "));
-      return;
-    }
-
-    applyDataset(customDataset, true);
-    closeSwapDialog();
-  }
-
-  function handleJsonFileSelected(file) {
-    showSwapAlert("");
-    showSwapStatus("");
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result || ""));
-        const validation = validateDataset(parsed);
-        if (!validation.ok) {
-          showSwapAlert(`Format JSON tidak sesuai skema: ${validation.errors.join(" ")}`);
-          return;
-        }
-        applyDataset(parsed, true);
-        closeSwapDialog();
-      } catch (err) {
-        showSwapAlert(`Berkas JSON tidak dapat diurai: ${err.message}`);
-      }
-    };
-    reader.onerror = () => {
-      showSwapAlert("Gagal membaca berkas JSON dari perangkat.");
-    };
-    reader.readAsText(file, "UTF-8");
-  }
-
-  function switchDialogTab(targetTab) {
-    const isCsv = targetTab === "csv";
-    dom.tabCsv.setAttribute("aria-selected", String(isCsv));
-    dom.tabCsv.tabIndex = isCsv ? 0 : -1;
-    dom.tabJson.setAttribute("aria-selected", String(!isCsv));
-    dom.tabJson.tabIndex = isCsv ? -1 : 0;
-    dom.panelCsv.hidden = !isCsv;
-    dom.panelJson.hidden = isCsv;
-    showSwapAlert("");
-  }
-
-  function openSwapDialog(triggerEl) {
-    state.dialogReturnFocus = triggerEl || document.activeElement;
-    showSwapAlert("");
-    showSwapStatus("");
-    dom.downloadDatasetJsonBtn.disabled = !state.dataset;
-    dom.resetDatasetBtn.hidden = !state.isCustomDataset || !state.defaultDataset;
-    if (typeof dom.swapDialog.showModal === "function") {
-      dom.swapDialog.showModal();
-    } else {
-      dom.swapDialog.setAttribute("open", "");
-    }
-  }
-
-  function closeSwapDialog() {
-    if (dom.swapDialog.open) {
-      dom.swapDialog.close();
-    }
-    if (state.dialogReturnFocus && typeof state.dialogReturnFocus.focus === "function") {
-      state.dialogReturnFocus.focus();
-    }
-  }
-
-  function resetToDefaultDataset() {
-    if (!state.defaultDataset) {
-      loadConfiguredDataset();
-      closeSwapDialog();
-      return;
-    }
-    applyDataset(state.defaultDataset, false);
-    closeSwapDialog();
   }
 
   function bindEvents() {
@@ -1449,52 +954,12 @@
     });
 
     dom.themeToggleBtn.addEventListener("click", () => {
-      const next = state.theme === "light" ? "dark" : "light";
-      applyTheme(next, true);
+      const next = state.theme === "dark" ? "light" : "dark";
+      applyTheme(next, true, true);
       announce(next === "dark" ? "Tema gelap diaktifkan." : "Tema terang diaktifkan.");
     });
 
-    dom.exportCsvBtn.addEventListener("click", exportActiveCsv);
     dom.retryLoadBtn.addEventListener("click", loadConfiguredDataset);
-
-    dom.openSwapBtn.addEventListener("click", () => openSwapDialog(dom.openSwapBtn));
-    dom.errorOpenSwapBtn.addEventListener("click", () => openSwapDialog(dom.errorOpenSwapBtn));
-    dom.closeSwapBtn.addEventListener("click", closeSwapDialog);
-
-    dom.swapDialog.addEventListener("click", (e) => {
-      if (e.target === dom.swapDialog) {
-        closeSwapDialog();
-      }
-    });
-
-    dom.swapDialog.addEventListener("close", () => {
-      if (state.dialogReturnFocus && typeof state.dialogReturnFocus.focus === "function") {
-        state.dialogReturnFocus.focus();
-      }
-    });
-
-    dom.tabCsv.addEventListener("click", () => switchDialogTab("csv"));
-    dom.tabJson.addEventListener("click", () => switchDialogTab("json"));
-
-    [dom.tabCsv, dom.tabJson].forEach((tab) => {
-      tab.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-          e.preventDefault();
-          const next = tab === dom.tabCsv ? "json" : "csv";
-          switchDialogTab(next);
-          (next === "csv" ? dom.tabCsv : dom.tabJson).focus();
-        }
-      });
-    });
-
-    dom.csvFileInput.addEventListener("change", (e) => handleCsvFileSelected(e.target.files[0]));
-    dom.csvMappingForm.addEventListener("submit", buildDatasetFromCsvForm);
-    dom.jsonFileInput.addEventListener("change", (e) => handleJsonFileSelected(e.target.files[0]));
-
-    dom.downloadDatasetJsonBtn.addEventListener("click", exportActiveSchemaJson);
-    dom.railDownloadJsonBtn.addEventListener("click", exportActiveSchemaJson);
-    dom.resetDatasetBtn.addEventListener("click", resetToDefaultDataset);
-    dom.railResetBtn.addEventListener("click", resetToDefaultDataset);
 
     dom.lineEmptyAction.addEventListener("click", () => {
       const def = state.dataset.meta.defaultEntity || state.dataset.entities[0].id;
