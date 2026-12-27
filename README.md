@@ -63,4 +63,3 @@ Buka `http://localhost:8080` di browser.
 - `data/config.json` & `data/dataset.json`: Konfigurasi jalur dan data resmi OWID (2000-2024).
 - `scripts/prepare_data.py`: Skrip ekstraksi ulang dataset resmi OWID.
 - `screenshots/`: Tangkapan layar dashboard yang ditautkan ke README melalui tautan raw GitHub.
-- `DESIGN.md`: Dokumentasi arah visual, rasio kontras warna, tipografi, dan alasan keputusan desain.
